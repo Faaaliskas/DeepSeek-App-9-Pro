@@ -1,0 +1,583 @@
+<template>
+  <stack class="page">
+    <scroll scroll-y="true" class="msg-scroll">
+      <div class="msg-list">
+        <div class="older-dots-box" if="{{hasOlderMessages}}">
+          <text class="older-dots-text">...</text>
+        </div>
+        <div class="msg-wrap" for="{{messages}}" tid="id">
+          <div class="msg-user-card" if="{{$item.isUser}}">
+            <text class="search-badge" if="{{$item.hasFiles}}">{{$item.fileText}}</text>
+            <text class="msg-role-user">{{$item.roleLabel}}</text>
+            <text class="msg-text">{{$item.content}}</text>
+          </div>
+          <div class="msg-ai-card" else>
+            <text class="search-badge" if="{{$item.hasFiles}}">{{$item.fileText}}</text>
+            <text class="search-badge" if="{{$item.hasSearch}}">{{$item.searchText}}</text>
+            <text class="msg-role-ai">{{$item.roleLabel}}</text>
+            <text class="msg-text">{{$item.content}}</text>
+          </div>
+        </div>
+        <div class="empty-box" if="{{messages.length === 0}}">
+          <text class="empty-text">{{emptyMsgsLabel}}</text>
+        </div>
+      </div>
+    </scroll>
+
+    <div class="top-overlay">
+      <div class="header">
+        <div class="icon-btn" onclick="goBack">
+          <image class="btn-icon" src="/common/images/icon-back.png"></image>
+        </div>
+        <text class="header-title">{{chatTitle || appName}}</text>
+        <div class="icon-btn" onclick="refreshNow">
+          <image class="btn-icon" src="/common/images/icon-refresh.png"></image>
+        </div>
+      </div>
+
+      <div class="thinking-bar" if="{{isGenerating}}">
+        <text class="thinking-text">{{thinkingLabel}}</text>
+      </div>
+
+      <div class="error-bar" if="{{errorText}}">
+        <text class="error-text">{{errorText}}</text>
+      </div>
+    </div>
+
+    <div class="bottom-overlay">
+      <div class="modes-row">
+        <div class="mode-slot">
+          <div class="mode-pill-on" if="{{thinkingEnabled}}" onclick="toggleThink">
+            <image class="mode-icon" src="/common/images/icon-think-on.png"></image>
+            <text class="mode-text-on">{{deepThinkLabel}}</text>
+          </div>
+          <div class="mode-pill" else onclick="toggleThink">
+            <image class="mode-icon" src="/common/images/icon-think-on.png"></image>
+            <text class="mode-text">{{deepThinkLabel}}</text>
+          </div>
+        </div>
+        <div class="mode-slot">
+          <div class="mode-pill-on" if="{{searchEnabled}}" onclick="toggleSearch">
+            <image class="mode-icon" src="/common/images/icon-search-on.png"></image>
+            <text class="mode-text-on">{{webSearchLabel}}</text>
+          </div>
+          <div class="mode-pill" else onclick="toggleSearch">
+            <image class="mode-icon" src="/common/images/icon-search-on.png"></image>
+            <text class="mode-text">{{webSearchLabel}}</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="compose-btn" onclick="openKeyboard">
+          <text class="compose-text">{{writeMsgLabel}}</text>
+        </div>
+      </div>
+    </div>
+  </stack>
+</template>
+
+<style>
+  .page {
+    width: 336px;
+    height: 480px;
+    background-color: #000000;
+  }
+
+  .msg-scroll {
+    position: absolute;
+    left: 10px;
+    top: 68px;
+    width: 316px;
+    height: 300px;
+    flex-direction: column;
+  }
+
+  .msg-list {
+    width: 316px;
+    flex-direction: column;
+    padding-top: 6px;
+  }
+
+  .older-dots-box {
+    width: 316px;
+    height: 34px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .older-dots-text {
+    font-size: 28px;
+    font-weight: bold;
+    color: #708bff;
+  }
+
+  .msg-wrap {
+    width: 316px;
+    flex-direction: column;
+    margin-bottom: 8px;
+  }
+
+  .msg-user-card {
+    width: 316px;
+    background-color: #16223d;
+    border-width: 1px;
+    border-color: #4d6bfe;
+    border-radius: 14px;
+    flex-direction: column;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 12px;
+    padding-right: 10px;
+  }
+
+  .msg-ai-card {
+    width: 316px;
+    background-color: #0b0e14;
+    border-width: 1px;
+    border-color: #232938;
+    border-radius: 14px;
+    flex-direction: column;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 12px;
+    padding-right: 10px;
+  }
+
+  .search-badge {
+    width: 292px;
+    font-size: 16px;
+    color: #67d4ff;
+    margin-bottom: 4px;
+  }
+
+  .msg-role-user {
+    font-size: 18px;
+    font-weight: bold;
+    color: #8cb4ff;
+    margin-bottom: 4px;
+  }
+
+  .msg-role-ai {
+    font-size: 18px;
+    font-weight: bold;
+    color: #94a3b8;
+    margin-bottom: 4px;
+  }
+
+  .msg-text {
+    width: 292px;
+    font-size: 24px;
+    color: #ffffff;
+  }
+
+  .empty-box {
+    width: 316px;
+    height: 240px;
+    justify-content: center;
+    align-items: center;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .empty-text {
+    font-size: 24px;
+    color: #808080;
+    text-align: center;
+  }
+
+  .top-overlay {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 336px;
+    flex-direction: column;
+    background-color: #000000;
+    padding-top: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .header {
+    width: 316px;
+    height: 60px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #000000;
+    padding-bottom: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: #262626;
+  }
+
+  .icon-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 25px;
+    background-color: #111833;
+    border-width: 1px;
+    border-color: #4d6bfe;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .btn-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .header-title {
+    width: 204px;
+    font-size: 24px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+    lines: 1;
+    text-overflow: ellipsis;
+  }
+
+  .thinking-bar {
+    width: 316px;
+    height: 32px;
+    background-color: #0f1838;
+    border-bottom-width: 1px;
+    border-bottom-color: #2a4096;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .thinking-text {
+    font-size: 18px;
+    color: #8098ff;
+  }
+
+  .error-bar {
+    width: 316px;
+    height: 32px;
+    background-color: #1f0c0f;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .error-text {
+    font-size: 18px;
+    color: #ff9c9c;
+    lines: 1;
+    text-overflow: ellipsis;
+  }
+
+  .bottom-overlay {
+    position: absolute;
+    left: 0px;
+    top: 370px;
+    width: 336px;
+    height: 110px;
+    flex-direction: column;
+    background-color: #000000;
+    padding-top: 6px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .modes-row {
+    width: 316px;
+    height: 40px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .mode-slot {
+    width: 152px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+
+  .mode-pill {
+    width: 152px;
+    height: 38px;
+    border-radius: 19px;
+    background-color: #121622;
+    border-width: 1px;
+    border-color: #2b344d;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .mode-pill-on {
+    width: 152px;
+    height: 38px;
+    border-radius: 19px;
+    background-color: #162354;
+    border-width: 1px;
+    border-color: #4d6bfe;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .mode-icon {
+    width: 20px;
+    height: 20px;
+    margin-right: 6px;
+  }
+
+  .mode-text {
+    width: 102px;
+    font-size: 17px;
+    font-weight: bold;
+    color: #888888;
+    lines: 1;
+  }
+
+  .mode-text-on {
+    width: 102px;
+    font-size: 17px;
+    font-weight: bold;
+    color: #4d6bfe;
+    lines: 1;
+  }
+
+  .footer {
+    width: 316px;
+    height: 54px;
+    justify-content: center;
+    align-items: center;
+    padding-top: 6px;
+  }
+
+  .compose-btn {
+    width: 316px;
+    height: 48px;
+    border-radius: 24px;
+    background-color: #4d6bfe;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .compose-text {
+    font-size: 23px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+</style>
+
+<script>
+  import router from '@system.router'
+  import vibrator from '@system.vibrator'
+  import { getCachedLang, loadLang, setCachedLang, t } from '../../common/i18n'
+  import { fetchState, sendCommand } from '../../common/bridge'
+
+  export default {
+    protected: {
+      chatId: '',
+      chatTitle: '',
+      isNew: '',
+      initLang: ''
+    },
+    private: {
+      lang: getCachedLang(),
+      messages: [],
+      isGenerating: false,
+      hasOlderMessages: false,
+      thinkingEnabled: false,
+      searchEnabled: false,
+      errorText: '',
+      pollTimer: null,
+      lastMsgsRaw: '',
+      modeLockUntil: 0
+    },
+
+    computed: {
+      appName() {
+        return t(this.lang, 'appName')
+      },
+      thinkingLabel() {
+        return t(this.lang, 'thinking')
+      },
+      emptyMsgsLabel() {
+        if (this.isNew === '1' || !this.chatId) {
+          return t(this.lang, 'emptyMsgs')
+        }
+        return t(this.lang, 'chatLoading')
+      },
+      writeMsgLabel() {
+        return t(this.lang, 'writeMsg')
+      },
+      deepThinkLabel() {
+        return t(this.lang, 'deepThink')
+      },
+      webSearchLabel() {
+        return t(this.lang, 'webSearch')
+      }
+    },
+
+    onInit() {
+      if (this.initLang === 'en' || this.initLang === 'ru') {
+        this.lang = this.initLang
+        setCachedLang(this.initLang)
+      }
+      this.messages = []
+      this.lastMsgsRaw = ''
+      this.hasOlderMessages = false
+      loadLang((l) => {
+        this.lang = l
+      })
+    },
+
+    onShow() {
+      this.refreshNow()
+      this.startPolling()
+    },
+
+    onHide() {
+      this.stopPolling()
+    },
+
+    onDestroy() {
+      this.stopPolling()
+    },
+
+    onBackPress() {
+      router.back()
+      return true
+    },
+
+    startPolling() {
+      this.stopPolling()
+      this.pollTimer = setInterval(() => {
+        this.refreshNow()
+      }, 1500)
+    },
+
+    stopPolling() {
+      if (this.pollTimer) {
+        clearInterval(this.pollTimer)
+        this.pollTimer = null
+      }
+    },
+
+    refreshNow() {
+      fetchState(
+        (data) => this.applyState(data),
+        () => {}
+      )
+    },
+
+    applyState(data) {
+      if (!data) return
+      if (data.activeChatId && !this.chatId) {
+        this.chatId = data.activeChatId
+        this.isNew = ''
+      }
+      if (this.chatId && data.activeChatId && data.activeChatId !== this.chatId) {
+        return
+      }
+      if (data.activeChatTitle) {
+        this.chatTitle = data.activeChatTitle
+      }
+      this.isGenerating = !!data.isGenerating
+      this.hasOlderMessages = !!data.hasOlderMessages
+      if (Date.now() > this.modeLockUntil) {
+        if (typeof data.thinkingEnabled === 'boolean') this.thinkingEnabled = data.thinkingEnabled
+        if (typeof data.searchEnabled === 'boolean') this.searchEnabled = data.searchEnabled
+      }
+      this.errorText = data.error || ''
+      if (Array.isArray(data.messages)) {
+        const raw = JSON.stringify(data.messages)
+        if (raw !== this.lastMsgsRaw) {
+          this.lastMsgsRaw = raw
+          this.messages = this.limitThreePlusThree(data.messages)
+        }
+      }
+    },
+
+    limitThreePlusThree(all) {
+      const users = []
+      const ais = []
+      for (let i = 0; i < all.length; i++) {
+        const m = all[i]
+        if (m.role === 'user') users.push(m)
+        else ais.push(m)
+      }
+      const keepUser = new Set(users.slice(-3).map((x) => x.id))
+      const keepAi = new Set(ais.slice(-3).map((x) => x.id))
+      const uLbl = t(this.lang, 'you')
+      const aLbl = t(this.lang, 'ai')
+      const sLbl = t(this.lang, 'searchedSites')
+      const res = []
+      for (let i = 0; i < all.length; i++) {
+        const m = all[i]
+        const isU = m.role === 'user'
+        if (isU ? keepUser.has(m.id) : keepAi.has(m.id)) {
+          const sc = m.searchCount || 0
+          const fc = m.fileCount || 0
+          const fText = fc === 1 ? t(this.lang, 'attachedFile') : (fc > 1 ? t(this.lang, 'attachedFiles') + fc : '')
+          res.push({
+            id: m.id,
+            isUser: isU,
+            roleLabel: isU ? uLbl : aLbl,
+            hasFiles: fc > 0,
+            fileText: fText,
+            hasSearch: !isU && sc > 0,
+            searchText: sc > 0 ? sLbl + sc : '',
+            content: m.content || ''
+          })
+        }
+      }
+      return res
+    },
+
+    toggleThink() {
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+      this.modeLockUntil = Date.now() + 3000
+      this.thinkingEnabled = !this.thinkingEnabled
+      sendCommand({
+        action: 'SET_MODES',
+        thinkingEnabled: this.thinkingEnabled,
+        searchEnabled: this.searchEnabled
+      })
+    },
+
+    toggleSearch() {
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+      this.modeLockUntil = Date.now() + 3000
+      this.searchEnabled = !this.searchEnabled
+      sendCommand({
+        action: 'SET_MODES',
+        thinkingEnabled: this.thinkingEnabled,
+        searchEnabled: this.searchEnabled
+      })
+    },
+
+    goBack() {
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+      router.back()
+    },
+
+    openKeyboard() {
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+      if (this.chatId) {
+        sendCommand({ action: 'SELECT_CHAT', chatId: this.chatId })
+      }
+      router.push({
+        uri: '/pages/keyboard',
+        params: {
+          mode: (!this.chatId || this.isNew === '1') ? 'new' : 'reply',
+          chatId: this.chatId || '',
+          initLang: this.lang
+        }
+      })
+    }
+  }
+</script>

@@ -1,0 +1,25 @@
+# Reverse-engineering / workspace artifacts
+com.deepseek.chat-*.apk
+_deepseek_decompiled/
+.ai-workspace/
+.temp_watch/
+screenshots/
+
+# Build outputs & dependencies
+watch/node_modules
+watch/build/
+watch/dist/
+companion/build/
+*.apk
+*.rpk
+
+# Keystores & signing secrets
+*.jks
+*.keystore
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

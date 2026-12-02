@@ -1,0 +1,13 @@
+{
+  "name": "deepseek-mb9pro-watch",
+  "version": "1.0.0",
+  "description": "DeepSeek client for Xiaomi Smart Band 9 Pro",
+  "scripts": {
+    "start": "aiot start --watch",
+    "build": "aiot build",
+    "release": "aiot release"
+  },
+  "devDependencies": {
+    "aiot-toolkit": "^2.0.5"
+  }
+}

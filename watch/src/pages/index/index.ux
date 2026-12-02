@@ -1,0 +1,553 @@
+<template>
+  <stack class="page">
+    <scroll scroll-y="true" class="chat-scroll">
+      <div class="chat-list">
+        <div class="chat-row" for="{{chats}}" tid="id" onclick="openChat($item)">
+          <text class="chat-title">{{$item.displayTitle}}</text>
+          <text class="chat-meta">{{$item.timeStr}}</text>
+        </div>
+        <div class="more-dots-box" if="{{hasMoreChats}}">
+          <text class="more-dots-text">...</text>
+        </div>
+        <div class="empty-box" if="{{chats.length === 0}}">
+          <text class="empty-text">{{emptyText}}</text>
+        </div>
+        <div class="credits-card">
+          <text class="credits-text">{{madeByLabel}}</text>
+          <div class="qr-open-btn" onclick="openQrModal">
+            <text class="qr-open-text">QR</text>
+          </div>
+        </div>
+      </div>
+    </scroll>
+
+    <div class="top-overlay">
+      <div class="header">
+        <div class="brand-row">
+          <image class="brand-logo" src="/common/images/icon-ai.png"></image>
+          <text class="brand-title">{{appName}}</text>
+        </div>
+        <div class="header-actions">
+          <div class="lang-btn" onclick="toggleLang">
+            <text class="lang-text">{{langLabel}}</text>
+          </div>
+          <div class="new-btn" onclick="onNewChat">
+            <image class="new-icon" src="/common/images/icon-plus.png"></image>
+          </div>
+        </div>
+      </div>
+
+      <div class="status-bar" if="{{!connected || !lsposedReady}}">
+        <div class="status-dot-warn"></div>
+        <text class="status-warn-text">{{statusText}}</text>
+      </div>
+    </div>
+
+    <div class="qr-overlay" if="{{showQrModal}}">
+      <div class="qr-box">
+        <image class="qr-img" src="/common/images/qr-release.png"></image>
+      </div>
+      <text class="qr-hint">{{qrHintLabel}}</text>
+      <div class="qr-back-btn" onclick="closeQrModal">
+        <text class="qr-back-text">{{backLabel}}</text>
+      </div>
+    </div>
+  </stack>
+</template>
+
+<style>
+  .page {
+    width: 336px;
+    height: 480px;
+    background-color: #000000;
+  }
+
+  .chat-scroll {
+    position: absolute;
+    left: 12px;
+    top: 70px;
+    width: 312px;
+    height: 402px;
+    flex-direction: column;
+  }
+
+  .chat-list {
+    width: 312px;
+    flex-direction: column;
+  }
+
+  .chat-row {
+    width: 312px;
+    height: 80px;
+    background-color: #000000;
+    border-bottom-width: 1px;
+    border-bottom-color: #262626;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .chat-title {
+    width: 304px;
+    font-size: 26px;
+    color: #ffffff;
+    lines: 1;
+    text-overflow: ellipsis;
+  }
+
+  .chat-meta {
+    font-size: 16px;
+    color: #808080;
+    margin-top: 4px;
+  }
+
+  .more-dots-box {
+    width: 312px;
+    height: 40px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .more-dots-text {
+    font-size: 28px;
+    font-weight: bold;
+    color: #708bff;
+  }
+
+  .credits-card {
+    width: 312px;
+    height: 76px;
+    background-color: #16223d;
+    border-width: 1px;
+    border-color: #4d6bfe;
+    border-radius: 14px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    padding-left: 12px;
+    padding-right: 10px;
+  }
+
+  .credits-text {
+    font-size: 20px;
+    font-weight: bold;
+    color: #8cb4ff;
+  }
+
+  .qr-open-btn {
+    width: 64px;
+    height: 40px;
+    border-radius: 12px;
+    background-color: #16223d;
+    border-width: 1px;
+    border-color: #4d6bfe;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .qr-open-text {
+    font-size: 18px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+
+  .qr-overlay {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 336px;
+    height: 480px;
+    background-color: rgba(0, 0, 0, 0.88);
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .qr-box {
+    width: 236px;
+    height: 236px;
+    border-radius: 14px;
+    background-color: #ffffff;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .qr-img {
+    width: 220px;
+    height: 220px;
+  }
+
+  .qr-hint {
+    width: 300px;
+    font-size: 19px;
+    color: #ffffff;
+    text-align: center;
+    margin-top: 14px;
+    margin-bottom: 16px;
+  }
+
+  .qr-back-btn {
+    width: 220px;
+    height: 50px;
+    background-color: #16223d;
+    border-width: 1px;
+    border-color: #4d6bfe;
+    border-radius: 14px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .qr-back-text {
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+
+  .empty-box {
+    width: 312px;
+    height: 320px;
+    justify-content: center;
+    align-items: center;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .empty-text {
+    font-size: 22px;
+    color: #808080;
+    text-align: center;
+  }
+
+  .top-overlay {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 336px;
+    flex-direction: column;
+    background-color: #000000;
+    padding-top: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .header {
+    width: 312px;
+    height: 62px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #000000;
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: #262626;
+  }
+
+  .brand-row {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+    margin-right: 8px;
+    border-radius: 18px;
+  }
+
+  .brand-title {
+    font-size: 27px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+
+  .header-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .lang-btn {
+    width: 58px;
+    height: 48px;
+    border-radius: 24px;
+    background-color: #111833;
+    border-width: 1px;
+    border-color: #4d6bfe;
+    justify-content: center;
+    align-items: center;
+    margin-right: 8px;
+  }
+
+  .lang-text {
+    font-size: 19px;
+    font-weight: bold;
+    color: #8098ff;
+  }
+
+  .new-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 25px;
+    background-color: #4d6bfe;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .new-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .status-bar {
+    width: 312px;
+    height: 36px;
+    border-bottom-width: 1px;
+    border-bottom-color: #262626;
+    background-color: #1a0d0f;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .status-dot-warn {
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: #ff6b6b;
+    margin-right: 8px;
+  }
+
+  .status-warn-text {
+    font-size: 18px;
+    color: #ffb3b3;
+    lines: 1;
+    text-overflow: ellipsis;
+  }
+</style>
+
+<script>
+  import router from '@system.router'
+  import storage from '@system.storage'
+  import vibrator from '@system.vibrator'
+  import { getCachedLang, loadLang, saveLang, t } from '../../common/i18n'
+  import {
+    fetchState,
+    sendCommand,
+    loadCachedState,
+    initInterconnect,
+    reportDeviceInfo
+  } from '../../common/bridge'
+
+  export default {
+    private: {
+      lang: getCachedLang(),
+      connected: false,
+      lsposedReady: false,
+      chats: [],
+      hasMoreChats: false,
+      pollTimer: null,
+      showQrModal: false,
+      langSaved: false
+    },
+
+    computed: {
+      appName() {
+        return t(this.lang, 'appName')
+      },
+      langLabel() {
+        return t(this.lang, 'langBtn')
+      },
+      statusText() {
+        if (!this.connected) return t(this.lang, 'offline')
+        if (!this.lsposedReady) return t(this.lang, 'hookNeeded')
+        return t(this.lang, 'online')
+      },
+      emptyText() {
+        return t(this.lang, 'emptyChats')
+      },
+      madeByLabel() {
+        return t(this.lang, 'madeBy')
+      },
+      qrHintLabel() {
+        return t(this.lang, 'qrHint')
+      },
+      backLabel() {
+        return t(this.lang, 'back')
+      }
+    },
+
+    onInit() {
+      storage.get({
+        key: 'ds_qr_seen',
+        default: '',
+        success: (val) => {
+          if (val !== '1') {
+            this.showQrModal = true
+          }
+        },
+        fail: () => {
+          this.showQrModal = true
+        }
+      })
+      loadLang((l, fromStorage) => {
+        this.lang = l
+        if (fromStorage) this.langSaved = true
+      })
+      loadCachedState((cached) => {
+        if (cached) this.applyState(cached, false)
+      })
+      initInterconnect((data) => {
+        this.applyState(data, true)
+      })
+      reportDeviceInfo()
+    },
+
+    onBackPress() {
+      if (this.showQrModal) {
+        this.closeQrModal()
+        return true
+      }
+      return false
+    },
+
+    openQrModal() {
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+      this.showQrModal = true
+    },
+
+    closeQrModal() {
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+      this.showQrModal = false
+      storage.set({
+        key: 'ds_qr_seen',
+        value: '1'
+      })
+    },
+
+    onShow() {
+      this.refresh()
+      this.startPolling()
+    },
+
+    onHide() {
+      this.stopPolling()
+    },
+
+    onDestroy() {
+      this.stopPolling()
+    },
+
+    startPolling() {
+      this.stopPolling()
+      this.pollTimer = setInterval(() => {
+        this.refresh()
+      }, 2500)
+    },
+
+    stopPolling() {
+      if (this.pollTimer) {
+        clearInterval(this.pollTimer)
+        this.pollTimer = null
+      }
+    },
+
+    refresh() {
+      fetchState(
+        (data) => this.applyState(data, true),
+        () => {
+          this.connected = false
+        }
+      )
+    },
+
+    applyState(data, isLive) {
+      if (!data) return
+      if (!this.langSaved && (data.lang === 'ru' || data.lang === 'en')) {
+        this.lang = data.lang
+        saveLang(data.lang)
+        this.langSaved = true
+      }
+      if (isLive) this.connected = true
+      this.lsposedReady = !!data.lsposedReady
+      this.hasMoreChats = !!data.hasMoreChats
+      if (Array.isArray(data.chats)) {
+        const out = []
+        const list = data.chats.slice(0, 15)
+        for (let i = 0; i < list.length; i++) {
+          const item = list[i]
+          out.push({
+            id: item.id || '',
+            title: item.title || '',
+            displayTitle: item.title || t(this.lang, 'untitled'),
+            timeStr: this.formatTime(item.updatedAt)
+          })
+        }
+        this.chats = out
+      }
+    },
+
+    toggleLang() {
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+      this.lang = this.lang === 'ru' ? 'en' : 'ru'
+      this.langSaved = true
+      saveLang(this.lang)
+      sendCommand({ action: 'SET_LANG', lang: this.lang })
+    },
+
+    openChat(item) {
+      if (!item || !item.id) return
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+      sendCommand({ action: 'SELECT_CHAT', chatId: item.id })
+      router.push({
+        uri: '/pages/chat',
+        params: {
+          chatId: item.id,
+          chatTitle: item.displayTitle || t(this.lang, 'untitled'),
+          initLang: this.lang
+        }
+      })
+    },
+
+    onNewChat() {
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+      sendCommand({ action: 'PREPARE_NEW_CHAT' })
+      router.push({
+        uri: '/pages/chat',
+        params: {
+          chatId: '',
+          chatTitle: t(this.lang, 'newChat'),
+          isNew: '1',
+          initLang: this.lang
+        }
+      })
+    },
+
+    formatTime(ts) {
+      if (!ts) return ''
+      const ms = ts > 1e12 ? ts : ts * 1000
+      const d = new Date(ms)
+      const hh = ('0' + d.getHours()).slice(-2)
+      const mm = ('0' + d.getMinutes()).slice(-2)
+      const dd = ('0' + d.getDate()).slice(-2)
+      const mo = ('0' + (d.getMonth() + 1)).slice(-2)
+      return `${dd}.${mo} ${hh}:${mm}`
+    }
+  }
+</script>

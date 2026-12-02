@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DeepSeek Companion</string>
+    <string name="xposed_desc">DeepSeek Mi Band 9 Pro Bridge (captures auth/headers for background watch sync)</string>
+</resources>

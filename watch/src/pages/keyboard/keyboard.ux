@@ -1,0 +1,657 @@
+<template>
+  <stack class="page">
+    <scroll id="previewScroll" scroll-y="true" class="preview-box" onclick="moveCursorToEnd">
+      <div class="preview-tokens" if="{{textValue.length > 0}}">
+        <div class="tok-wrap" for="{{displayTokens}}" tid="idx" onclick="onTokenTap($item)">
+          <div class="cursor-slot" if="{{$item.hasCursor}}">
+            <div class="cursor-line" if="{{blinkOn}}"></div>
+          </div>
+          <text class="tok-char">{{$item.ch}}</text>
+        </div>
+        <div class="cursor-slot" if="{{cursorAtEnd}}">
+          <div class="cursor-line" if="{{blinkOn}}"></div>
+        </div>
+      </div>
+      <div class="preview-inner" else>
+        <text class="preview-placeholder">{{placeholderText}}</text>
+      </div>
+    </scroll>
+
+    <div class="top-overlay">
+      <div class="top-bar">
+        <div class="cancel-btn" onclick="onCancel">
+          <image class="top-icon" src="/common/images/icon-close.png"></image>
+        </div>
+        <div class="mode-tabs">
+          <div class="mode-tab" style="background-color: {{layoutIdx === 0 ? '#4d6bfe' : '#121212'}};" onclick="setLayoutIdx(0)">
+            <text class="mode-tab-text" style="color: {{layoutIdx === 0 ? '#ffffff' : '#cccccc'}};">EN</text>
+          </div>
+          <div class="mode-tab" style="background-color: {{layoutIdx === 1 ? '#4d6bfe' : '#121212'}};" onclick="setLayoutIdx(1)">
+            <text class="mode-tab-text" style="color: {{layoutIdx === 1 ? '#ffffff' : '#cccccc'}};">RU</text>
+          </div>
+          <div class="mode-tab" style="background-color: {{layoutIdx === 2 ? '#4d6bfe' : '#121212'}};" onclick="setLayoutIdx(2)">
+            <text class="mode-tab-text" style="color: {{layoutIdx === 2 ? '#ffffff' : '#cccccc'}};">123</text>
+          </div>
+          <div class="mode-tab" style="background-color: {{layoutIdx === 3 ? '#4d6bfe' : '#121212'}};" onclick="setLayoutIdx(3)">
+            <text class="mode-tab-text" style="color: {{layoutIdx === 3 ? '#ffffff' : '#cccccc'}};">.,!</text>
+          </div>
+        </div>
+        <div class="send-btn" onclick="onSend">
+          <image class="top-icon" src="/common/images/icon-send.png"></image>
+        </div>
+      </div>
+    </div>
+
+    <div class="kb-overlay">
+      <scroll scroll-x="true" class="kb-scroll" if="{{layoutIdx === 0}}">
+        <div class="kb-grid-en">
+          <div class="kb-row-wide">
+            <div class="key-std" for="{{enRow1}}" onclick="pressChar($item)">
+              <text class="key-text">{{shift ? $item.toUpperCase() : $item}}</text>
+            </div>
+          </div>
+          <div class="kb-row-wide">
+            <div class="key-std" for="{{enRow2}}" onclick="pressChar($item)">
+              <text class="key-text">{{shift ? $item.toUpperCase() : $item}}</text>
+            </div>
+          </div>
+          <div class="kb-row-wide">
+            <div class="key-std" for="{{enRow3}}" onclick="pressChar($item)">
+              <text class="key-text">{{shift ? $item.toUpperCase() : $item}}</text>
+            </div>
+          </div>
+        </div>
+      </scroll>
+
+      <scroll scroll-x="true" class="kb-scroll" if="{{layoutIdx === 1}}">
+        <div class="kb-grid-ru">
+          <div class="kb-row-wide">
+            <div class="key-std" for="{{ruRow1}}" onclick="pressChar($item)">
+              <text class="key-text">{{shift ? $item.toUpperCase() : $item}}</text>
+            </div>
+          </div>
+          <div class="kb-row-wide">
+            <div class="key-std" for="{{ruRow2}}" onclick="pressChar($item)">
+              <text class="key-text">{{shift ? $item.toUpperCase() : $item}}</text>
+            </div>
+          </div>
+          <div class="kb-row-wide">
+            <div class="key-std" for="{{ruRow3}}" onclick="pressChar($item)">
+              <text class="key-text">{{shift ? $item.toUpperCase() : $item}}</text>
+            </div>
+          </div>
+        </div>
+      </scroll>
+
+      <div class="kb-area" if="{{layoutIdx === 2}}">
+        <div class="kb-row" for="{{numRows}}">
+          <div class="key-num" for="{{$item}}" onclick="pressNumKey($item)">
+            <text class="key-num-text">{{$item}}</text>
+          </div>
+        </div>
+      </div>
+
+      <scroll scroll-x="true" class="kb-scroll" if="{{layoutIdx === 3}}">
+        <div class="kb-grid-punct">
+          <div class="kb-row-wide" for="{{punctRows}}">
+            <div class="key-std" for="{{$item}}" onclick="pressNumKey($item)">
+              <text class="key-text">{{$item}}</text>
+            </div>
+          </div>
+        </div>
+      </scroll>
+
+      <div class="bottom-bar">
+        <div class="key-fixed-slot">
+          <div class="key-fixed-on" if="{{shift}}" onclick="toggleShift">
+            <image class="key-icon" src="/common/images/icon-shift.png"></image>
+          </div>
+          <div class="key-fixed" else onclick="toggleShift">
+            <image class="key-icon" src="/common/images/icon-shift.png"></image>
+          </div>
+        </div>
+        <div class="key-space" onclick="pressChar(' ')">
+          <text class="key-space-text">{{spaceLabel}}</text>
+        </div>
+        <div class="key-fixed" onclick="backspace">
+          <image class="key-icon" src="/common/images/icon-backspace.png"></image>
+        </div>
+      </div>
+    </div>
+  </stack>
+</template>
+
+<style>
+  .page {
+    width: 336px;
+    height: 480px;
+    background-color: #000000;
+  }
+
+  .preview-box {
+    position: absolute;
+    left: 6px;
+    top: 66px;
+    width: 324px;
+    height: 138px;
+    border-radius: 14px;
+    background-color: #0a0a0a;
+    border-width: 1px;
+    border-color: #262626;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 10px;
+    padding-right: 10px;
+    flex-direction: column;
+  }
+
+  .preview-tokens {
+    width: 302px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .tok-wrap {
+    height: 36px;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .tok-char {
+    height: 36px;
+    font-size: 28px;
+    line-height: 36px;
+    color: #ffffff;
+  }
+
+  .cursor-slot {
+    width: 4px;
+    height: 32px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .cursor-line {
+    width: 2px;
+    height: 28px;
+    background-color: #4d6bfe;
+  }
+
+  .preview-inner {
+    width: 302px;
+    flex-direction: column;
+  }
+
+  .preview-placeholder {
+    width: 302px;
+    font-size: 24px;
+    color: #666666;
+  }
+
+  .top-overlay {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 336px;
+    height: 64px;
+    background-color: #000000;
+    padding-top: 6px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .top-bar {
+    width: 324px;
+    height: 54px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cancel-btn {
+    width: 54px;
+    height: 50px;
+    border-radius: 15px;
+    background-color: #141414;
+    border-width: 1px;
+    border-color: #2b2b2b;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .top-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .mode-tabs {
+    width: 200px;
+    height: 50px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .mode-tab {
+    width: 48px;
+    height: 46px;
+    border-radius: 13px;
+    background-color: #121212;
+    border-width: 1px;
+    border-color: #262626;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .mode-tab-text {
+    font-size: 17px;
+    font-weight: bold;
+    color: #cccccc;
+  }
+
+  .send-btn {
+    width: 60px;
+    height: 50px;
+    border-radius: 15px;
+    background-color: #4d6bfe;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .kb-overlay {
+    position: absolute;
+    left: 0px;
+    top: 210px;
+    width: 336px;
+    height: 270px;
+    background-color: #000000;
+    flex-direction: column;
+    padding-top: 6px;
+    padding-bottom: 8px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .kb-scroll {
+    width: 324px;
+    height: 206px;
+    flex-direction: row;
+  }
+
+  .kb-area {
+    width: 324px;
+    height: 206px;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .kb-grid-en {
+    width: 564px;
+    height: 206px;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .kb-grid-ru {
+    width: 676px;
+    height: 206px;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .kb-grid-punct {
+    width: 452px;
+    height: 206px;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .kb-row-wide {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .kb-row {
+    width: 324px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .key-std {
+    width: 52px;
+    height: 64px;
+    border-radius: 10px;
+    background-color: #161922;
+    justify-content: center;
+    align-items: center;
+    margin-right: 4px;
+  }
+
+  .key-num {
+    width: 102px;
+    height: 48px;
+    border-radius: 11px;
+    background-color: #161922;
+    justify-content: center;
+    align-items: center;
+    margin-left: 3px;
+    margin-right: 3px;
+  }
+
+  .bottom-bar {
+    width: 324px;
+    height: 44px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    margin-top: 6px;
+  }
+
+  .key-fixed-slot {
+    width: 62px;
+    height: 44px;
+    flex-shrink: 0;
+    margin-left: 2px;
+    margin-right: 2px;
+  }
+
+  .key-fixed {
+    width: 62px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background-color: #162354;
+    justify-content: center;
+    align-items: center;
+    margin-left: 2px;
+    margin-right: 2px;
+  }
+
+  .key-fixed-on {
+    width: 62px;
+    height: 44px;
+    border-radius: 11px;
+    background-color: #4d6bfe;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .key-space {
+    width: 186px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background-color: #161922;
+    justify-content: center;
+    align-items: center;
+    margin-left: 2px;
+    margin-right: 2px;
+  }
+
+  .key-text {
+    font-size: 26px;
+    line-height: 34px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+
+  .key-num-text {
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+
+  .key-space-text {
+    font-size: 16px;
+    color: #999999;
+  }
+
+  .key-icon {
+    width: 24px;
+    height: 24px;
+  }
+</style>
+
+<script>
+  import router from '@system.router'
+  import vibrator from '@system.vibrator'
+  import prompt from '@system.prompt'
+  import { getCachedLang, loadLang, setCachedLang, t } from '../../common/i18n'
+  import { sendCommand } from '../../common/bridge'
+
+  export default {
+    protected: {
+      mode: 'reply',
+      chatId: '',
+      initLang: ''
+    },
+    private: {
+      lang: getCachedLang(),
+      layoutIdx: getCachedLang() === 'en' ? 0 : 1,
+      shift: false,
+      textValue: '',
+      cursorPos: 0,
+      blinkOn: true,
+      cursorChar: '|',
+      blinkTimer: null,
+      scrollTimer: null,
+      lastAutoScrollTop: 0,
+      enRow1: ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+      enRow2: ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+      enRow3: ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+      ruRow1: ['й', 'ц', 'у', 'к', 'е', 'н', 'г', 'ш', 'щ', 'з', 'х', 'ъ'],
+      ruRow2: ['ф', 'ы', 'в', 'а', 'п', 'р', 'о', 'л', 'д', 'ж', 'э'],
+      ruRow3: ['я', 'ч', 'с', 'м', 'и', 'т', 'ь', 'б', 'ю', 'ё'],
+      numRows: [
+        ['1', '2', '3'],
+        ['4', '5', '6'],
+        ['7', '8', '9'],
+        ['0', '.', ',']
+      ],
+      punctRows: [
+        ['.', ',', '?', '!', ':', ';', '-', '_'],
+        ['(', ')', '/', '"', "'", '@', '#', '$'],
+        ['%', '&', '*', '=', '+', '<', '>', '\\']
+      ]
+    },
+
+    computed: {
+      spaceLabel() {
+        return t(this.lang, 'space')
+      },
+      placeholderText() {
+        return t(this.lang, 'placeholder')
+      },
+      displayTokens() {
+        const res = []
+        const pos = Math.max(0, Math.min(this.cursorPos, this.textValue.length))
+        for (let i = 0; i < this.textValue.length; i++) {
+          res.push({
+            idx: i,
+            ch: this.textValue.charAt(i),
+            hasCursor: pos === i
+          })
+        }
+        return res
+      },
+      cursorAtEnd() {
+        return this.cursorPos >= this.textValue.length
+      }
+    },
+
+    onInit() {
+      if (this.initLang === 'en' || this.initLang === 'ru') {
+        this.lang = this.initLang
+        this.layoutIdx = this.initLang === 'en' ? 0 : 1
+        setCachedLang(this.initLang)
+      }
+      loadLang((l) => {
+        if (l !== this.lang) {
+          this.lang = l
+          this.layoutIdx = l === 'en' ? 0 : 1
+        }
+      })
+      this.blinkTimer = setInterval(() => {
+        this.blinkOn = !this.blinkOn
+        this.cursorChar = this.blinkOn ? '|' : ' '
+      }, 550)
+    },
+
+    onDestroy() {
+      if (this.blinkTimer) {
+        clearInterval(this.blinkTimer)
+        this.blinkTimer = null
+      }
+      if (this.scrollTimer) {
+        clearTimeout(this.scrollTimer)
+        this.scrollTimer = null
+      }
+    },
+
+    onBackPress() {
+      router.back()
+      return true
+    },
+
+    buzz() {
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+    },
+
+    setLayoutIdx(idx) {
+      this.buzz()
+      this.layoutIdx = idx
+      this.shift = false
+    },
+
+    toggleShift() {
+      this.buzz()
+      this.shift = !this.shift
+    },
+
+    onTokenTap(item, evt) {
+      if (evt && evt.stopPropagation) evt.stopPropagation()
+      this.buzz()
+      if (item && typeof item.idx === 'number') {
+        this.cursorPos = item.idx
+        this.blinkOn = true
+        this.cursorChar = '|'
+      }
+    },
+
+    moveCursorToEnd() {
+      this.cursorPos = this.textValue.length
+      this.blinkOn = true
+      this.cursorChar = '|'
+    },
+
+    autoScrollPreview() {
+      if (this.scrollTimer) {
+        clearTimeout(this.scrollTimer)
+        this.scrollTimer = null
+      }
+      this.scrollTimer = setTimeout(() => {
+        this.scrollTimer = null
+        try {
+          const el = this.$element('previewScroll')
+          if (!el) return
+          const boxH = 138
+          if (typeof el.getScrollRect === 'function') {
+            el.getScrollRect({
+              success: (rect) => {
+                const contentH = rect && typeof rect.height === 'number' ? rect.height : 0
+                const maxScroll = Math.max(0, contentH - boxH)
+                let targetTop = 0
+                if (this.cursorPos >= this.textValue.length - 1) {
+                  targetTop = maxScroll
+                } else {
+                  const ratio = this.cursorPos / Math.max(1, this.textValue.length)
+                  const cursorY = ratio * Math.max(0, contentH - 16)
+                  targetTop = Math.max(0, Math.min(maxScroll, Math.round(cursorY - boxH / 2)))
+                }
+                if (maxScroll === 0 && this.lastAutoScrollTop === 0) return
+                if (Math.abs(targetTop - this.lastAutoScrollTop) < 4 && !(targetTop === 0 && this.lastAutoScrollTop !== 0)) return
+                this.lastAutoScrollTop = targetTop
+                if (typeof el.scrollTo === 'function') {
+                  el.scrollTo({ top: targetTop, behavior: 'auto' })
+                }
+              }
+            })
+          }
+        } catch (e) {}
+      }, 60)
+    },
+
+    writeCharAtCursor(ch) {
+      const pos = Math.max(0, Math.min(this.cursorPos, this.textValue.length))
+      this.textValue = this.textValue.slice(0, pos) + ch + this.textValue.slice(pos)
+      this.cursorPos = pos + 1
+      this.blinkOn = true
+      this.cursorChar = '|'
+      this.autoScrollPreview()
+    },
+
+    pressChar(ch) {
+      this.buzz()
+      const out = this.shift && ch !== ' ' ? ch.toUpperCase() : ch
+      this.writeCharAtCursor(out)
+      if (this.shift) this.shift = false
+    },
+
+    pressNumKey(ch) {
+      this.buzz()
+      this.writeCharAtCursor(ch)
+    },
+
+    backspace() {
+      this.buzz()
+      if (this.cursorPos > 0 && this.textValue.length > 0) {
+        const pos = this.cursorPos
+        this.textValue = this.textValue.slice(0, pos - 1) + this.textValue.slice(pos)
+        this.cursorPos = pos - 1
+        this.blinkOn = true
+        this.autoScrollPreview()
+      }
+    },
+
+    onCancel() {
+      this.buzz()
+      router.back()
+    },
+
+    onSend() {
+      this.buzz()
+      const clean = this.textValue.trim()
+      if (!clean) {
+        try {
+          prompt.showToast({ message: t(this.lang, 'enterText') })
+        } catch (e) {}
+        return
+      }
+      const action = this.mode === 'new' || !this.chatId ? 'NEW_CHAT' : 'SEND_MESSAGE'
+      let done = false
+      const finishNav = () => {
+        if (done) return
+        done = true
+        router.back()
+      }
+      sendCommand(
+        { action, chatId: this.chatId || '', text: clean },
+        () => {
+          try {
+            prompt.showToast({ message: t(this.lang, 'sent') })
+          } catch (e) {}
+          finishNav()
+        },
+        () => {
+          finishNav()
+        }
+      )
+      setTimeout(finishNav, 1200)
+    }
+  }
+</script>
